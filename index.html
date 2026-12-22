@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noimageindex, nosnippet"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Открыть страницу</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#fcfffd;color:#302931}
+main{text-align:center;width:min(85vw,25rem);padding:2rem 0}
+svg{width:3.75rem;color:#ae4d7b}
+h1{font:normal clamp(1.7rem,6vw,2.1rem)/1.12 Georgia,serif;margin:1.2rem 0 .7rem;text-wrap:balance}
+p,button{font:1rem/1.5 system-ui,sans-serif}
+p{color:#665863;margin:0;text-wrap:pretty}
+progress{accent-color:#b65785;height:.5rem;width:min(16rem,75vw);margin:1rem 0 .35rem}
+button{border:none;background:#8e3f67;padding:.65rem 1.25rem;border-radius:2rem;color:white;cursor:pointer;margin-top:1rem}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+<rect x="3" y="5" width="58" height="38" rx="3"/><path d="M4 7 32 28 60 7M4 42 23 22M60 42 41 22"/>
+</svg>
+<h1 id="heading">Нужна полная ссылка</h1>
+<progress hidden aria-label="Загрузка" id="bar"></progress>
+<p id="message">Откройте ссылку целиком, включая часть после знака #.</p>
+<button hidden id="again" type="button">Попробовать ещё раз</button>
+<noscript>Для просмотра включите JavaScript.</noscript>
+</main>
+<script>
+(() => {
+  const heading=document.getElementById('heading'), message=document.getElementById('message');
+  const bar=document.getElementById('bar'), again=document.getElementById('again');
+  window.addEventListener('hashchange',()=>location.reload());
+  again.onclick=()=>location.reload();
+  const fragment=location.hash.slice(1);
+  if(!/^[a-f0-9]{32}$/i.test(fragment)) return;
+  if(!window.crypto?.subtle){
+    heading.textContent='Откройте в браузере';
+    message.textContent='Скопируйте полную ссылку и откройте её по HTTPS в Safari, Chrome, Edge или Firefox.';
+    return;
+  }
+  async function read(){
+    const response=await fetch('./ee7853025b36.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!response.ok) throw Error();
+    const total=21281824;
+    if(!response.body) return new Uint8Array(await response.arrayBuffer());
+    const reader=response.body.getReader(), data=new Uint8Array(total);
+    bar.max=total; bar.value=0; bar.hidden=false;
+    let offset=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done) break;
+      data.set(value,offset); offset+=value.length;
+      bar.value=offset;
+      message.textContent=Math.floor(offset/total*100)+' %';
+    }
+    if(offset!==total) throw Error();
+    return data;
+  }
+  async function openPage(){
+    heading.textContent='Открываем…';
+    message.textContent='';
+    const key=await crypto.subtle.importKey('raw',Uint8Array.from(fragment.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);
+    const data=await read();
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.subarray(0,12)},key,data.subarray(12));
+    const decoder=new TextDecoder(), start=4+new DataView(plain).getUint32(0);
+    const {size,entries}=JSON.parse(decoder.decode(new Uint8Array(plain,4,start-4)));
+    const source=decoder.decode(new Uint8Array(plain,start,size));
+    const urls=new Map();
+    let offset=start+size;
+    for(const [name,type,length] of entries){
+      const blob=new Blob([new Uint8Array(plain,offset,length)],{type});
+      urls.set(name,URL.createObjectURL(blob));
+      offset+=length;
+    }
+    const page=source.replace(/\.\/assets\/[\w.-]+/g,name=>urls.get(name));
+    document.open();
+    document.write(page);
+    document.close();
+  }
+  openPage().catch(e=>{
+    const badKey=e.name==='OperationError';
+    heading.textContent=badKey?'Проверьте ссылку':'Не удалось загрузить страницу';
+    message.textContent=badKey?'Скопируйте ссылку целиком из исходного сообщения.':'Проверьте подключение к интернету и попробуйте ещё раз.';
+    bar.hidden=true; again.hidden=badKey;
+  });
+})();
+</script>
+</body>
+</html>
