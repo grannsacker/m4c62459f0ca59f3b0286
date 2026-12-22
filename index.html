@@ -41,9 +41,9 @@ button{border:none;background:#8e3f67;padding:.65rem 1.25rem;border-radius:2rem;
     return;
   }
   async function read(){
-    const response=await fetch('./ee7853025b36.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+    const response=await fetch('./1160b170d81d.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
     if(!response.ok) throw Error();
-    const total=21281824;
+    const total=21280132;
     if(!response.body) return new Uint8Array(await response.arrayBuffer());
     const reader=response.body.getReader(), data=new Uint8Array(total);
     bar.max=total; bar.value=0; bar.hidden=false;
