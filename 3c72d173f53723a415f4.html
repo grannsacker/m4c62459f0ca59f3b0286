@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Открываем страницу</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#f9fbfa;color:#1c293c;text-align:center;font:17px/1.5 system-ui,sans-serif}
+main{width:min(86%,25em)}h1{font-size:1.35em;font-weight:600}p{color:#495364}
+</style>
+</head>
+<body><main aria-live="polite">
+<h1 id="heading">Нужна полная ссылка</h1>
+<p id="info">Откройте ссылку целиком из исходного сообщения.</p>
+</main>
+<script>
+(async () => {
+  'use strict';
+  const token=location.hash.slice(1);
+  if (self!==top || !/^[0-9a-f]{32}$/i.test(token)) return;
+  const heading=document.getElementById('heading'), info=document.getElementById('info');
+  const message=(title,body)=>{heading.textContent=title;info.textContent=body;};
+  const bytes=s=>new TextEncoder().encode(s);
+  const digest=s=>crypto.subtle.digest('SHA-256',bytes(s));
+  async function unpack(raw,text) {
+    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const buf=Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+    return JSON.parse(new TextDecoder().decode(data));
+  }
+  let ticket;
+  try {
+    ticket=await unpack(Uint8Array.from(token.match(/../g),v=>parseInt(v,16)),'KTbECeKuecbO/ftD7MN0NyLMKNMy5aVy32+f0LfCjm8GczlAzXnXYkIWMEWLY1V5Bc/7yDxE1sZaS2iSQlNdFHVb7MHj2MyqbpJTCc7sNabOMcfE15b3oBtohdWksqEVRGhRIpHBr+ZRviB7+aaWzbrpEh9slRM8r3pQGpwurJCsUACDYRc2CQ0ztY8qfnn6RIFnCZzHj2DJUCrrWbnfqiI2SSZIr+3TGA5YiZD7qZtHpTQ+BdjTkm1EGzmNVF6K5U5X28rWz/Vy53toIvCR0j816o7Q1mKLm3HF7bO6Q6ldhaBTIF9U9KKdWI5VyOz/bErF/PO4d0fETaHxCCrZnTQJX8iizM9rjf2nF7Qy28KGpLVMkUXd1HYO395K73l85SO6NVJvXMEETqA8Hfr71PUQMc8srC8oT+V/Xg0w6JqYqHKFYYZ0Us14w3fzw9dlPxUNy0rO+U+oaAUFFBkpidYmAZqU0W4B/jB4iBqYY1rDSdySguI3O0gsjroGcRpsxK5B7yfzgH3NE//pecSbHaNPklMMbmVsVwtetyKVF4zTE/nQ4wqGlbIvrJgla36k6mN0JiwVxW9G41SnAX+ndflyoJ4JAjeoHDEMkamgAp2ZNV0/SN5vYhomYZahyGYVtWKNXxiwBI4Ldl24VtXPvuvCvYuOb4scJJCe1mjKBxPy01ILndam0f5a7Ee/Ai7gErryqM/8ZufFjyI66ryXyn5IpPzHdrTJtHSvehQa+r3dhIwLXKLlvrfW1lZoCUn5IL+nhHja4mrBEtUXmuxui4zCkoxkddXDnJsZiL6oFT1cHBsmqp+5fpb8SCmnXQQDlGmfvXTvNCx6tPj4+DyRFqkHCba3wemOq6v+Mut2wjQwQg2Vc2XAlPhtkWfC7Gb2SSXz/+3GYhL4V6zGclJHfJjehbs46jGwTe3qYyORbLNmRlJk43gbwGcsgpul9WrP2s5I3HO2oOA4OJiqaq2TgTWps/OKfDwXs/qabB2DeXc1lW7Ll+WpRGk6Uc2oozcWy3Xc9flvOLzjWUO+R6x919vXPKw4zAi/qsmPz0IbDkHabJVPFOPyXn5sGPfxfDJei98XLN2u/jyyXDxA5U2bmSZfhOxojaNY6Jl9gZmGf7l4nAgFF3VlRLgUg1Hftl/16j9baXOJT0BqH4SHYs60MrzUaW0BC7wuxZKN3dtXCX03982i0Ywmw3GBOKZ35Onzz/aEw4N06b3iB3RTU+fQjjZcrHzBtSvOVQVHVWuFYdkqX8VjwQA4frsk3Iby6scNUr0FZoGPUN+Z63O7y5vz9ggak1ysjYnnFs8b1RDuUW4fKSj06XTqhFiyFULTeGoH7E9EPJqtA7QSQEI=');
+  } catch {return;}
+  const elsewhere=()=>message('Нужен тот же браузер','Открой эту ссылку там, где ты отправляла ответ «тест» с дистриктом 10. Если это было в Telegram, открой её из «Избранного» на том же телефоне. Здесь ничего не изменилось.');
+  message('Проверяем устройство…','');
+  try {
+    const db=window.localStorage;
+    const raw=db.getItem(ticket.guest);
+    const state=JSON.parse(raw);
+    const id=state?.participantId;
+    if (!id || typeof id!=='string') return elsewhere();
+    const receipt=ticket.receipt+id, oldReceipt=db.getItem(receipt);
+    let account;
+    try {
+      const code=Array.from(new Uint8Array(await digest(ticket.prefix+id)),b=>b.toString(16).padStart(2,'0')).join('');
+      account=await unpack(await digest(ticket.salt+code),ticket.data);
+    } catch { return elsewhere(); }
+    const go=()=>location.replace('./?v='+account.stamp+'#'+account.invitation);
+    if(db.getItem(ticket.guest)!==raw || db.getItem(receipt)!==oldReceipt) {
+      return message('Данные изменились','Закрой другие вкладки приглашения и повтори переход.');
+    }
+    const at=state.selectedIndex, cards=state.order;
+    if(state.version!==2 || !Array.isArray(cards) || cards.length!==14 || new Set(cards).size!==14 ||
+       cards.some(n=>!Number.isInteger(n) || n<1 || n>14) || !Array.isArray(state.poses) || state.poses.length!==14 ||
+       !Number.isInteger(at) || cards[at]!==state.selectedDistrict) return elsewhere();
+    // The target card also marks a finished transfer. Never restore an older
+    // vote over subsequent edits when this link is opened twice.
+    if(state.selectedDistrict===account.target) return go();
+    if(state.selectedDistrict!==account.from) return elsewhere();
+    const target=cards.indexOf(account.target);
+    [cards[at],cards[target]]=[cards[target],cards[at]];
+    state.selectedDistrict=account.target;
+    state.updatedAt=new Date().toISOString();
+    if (state.confirmed || state.name) state.name=account.vote.name;
+    if (state.draftName) state.draftName=account.vote.name;
+    const nextGuest=JSON.stringify(state), nextReceipt=JSON.stringify(account.vote);
+    try {
+      db.setItem(receipt,nextReceipt);
+      db.setItem(ticket.guest,nextGuest);
+      if(db.getItem(ticket.guest)!==nextGuest || db.getItem(receipt)!==nextReceipt)throw new Error();
+    } catch(err) {
+      if(db.getItem(receipt)===nextReceipt) {
+        if(oldReceipt===null) db.removeItem(receipt); else db.setItem(receipt,oldReceipt);
+      }
+      if(db.getItem(ticket.guest)===nextGuest)db.setItem(ticket.guest,raw);
+      throw err;
+    }
+    go();
+  } catch {message('Не удалось перенести ответ','Проверь, что браузер разрешает сохранение данных, и открой ссылку ещё раз.');}
+})();
+
+</script></body></html>
