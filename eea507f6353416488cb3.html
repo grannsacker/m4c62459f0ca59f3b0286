@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Открываем страницу</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#f9fbfa;color:#1c293c;text-align:center;font:17px/1.5 system-ui,sans-serif}
+main{width:min(86%,25em)}h1{font-size:1.35em;font-weight:600}p{color:#495364}
+</style>
+</head>
+<body><main aria-live="polite">
+<h1 id="heading">Нужна полная ссылка</h1>
+<p id="info">Откройте ссылку целиком из исходного сообщения.</p>
+</main>
+<script>
+(async () => {
+  'use strict';
+  const token=location.hash.slice(1);
+  if (self !== top || !/^[0-9a-f]{32}$/i.test(token)) return;
+  const heading=document.getElementById('heading'), info=document.getElementById('info');
+  let cfg;
+  try {
+    const raw=Uint8Array.from(token.match(/../g), v=>parseInt(v,16));
+    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const blob=Uint8Array.from(atob('92YOhu+MoJwztdxmji5SXHMCvoN8j8OGkk0jH80/oxDl3cHTu+21dkyG0iI5oQuKYpCNgKgbILE56G9RoKjGxQUxyVkSh2o+5108m97MMi/O1zOSLNVMk5ckiMMIEQE5P1mOdMiNP61OgcBnTmj2ljyRQK0XFo+XQH9am08NmAhrwDXfwR427d/l51R++dcVcCdnjkWIPIxYM04C/DEBMDrWzhzRjaeezCDUud05OO03qmX6rC1nMsM7TYAFv9wqiA7hhGQ1nAAeyk8QSy5Do9CB41lTM6YK1tJSi205fKGtsViKUmMPVv70XnZ8TUAN5D3wx5rLWFaaMhV2wBPFPcwXQ4DlWy8iZXN+sMMk4UyYupn/SGBIWv6945dVMJjDC3sWvGq67mRb4s2K19Ry5zXbkTK7avFl9B0tzW8SGqG3ljPb1K1ZChcGCzje3FldpPIWMuErzmG/Y0eatqKDi02Hoa7qHMQCsGobTXFtss5Y7IFQSjDcPHYeLSZ73dgoflQPhmZFR8JQXoNtqguAeOp/jh4hGpRDDVmD7s65poHFF0LKQm5sMNYhbIPSdUCanIO+9oL6FtIc/sDyaxlyAV2LKS5RYGB84md1TTWpGFP/EARo'), v=>v.charCodeAt(0));
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:blob.subarray(0,12)},key,blob.subarray(12));
+    cfg=JSON.parse(new TextDecoder().decode(data));
+  } catch { return; }
+  heading.textContent='Открываем…';
+  info.textContent='';
+  try {
+    const db=window.localStorage;
+    if (!db.getItem(cfg.used)) {
+      const read=k=>{try {return JSON.parse(db.getItem(k))} catch {return null}};
+      const keys=new Set(cfg.fixed);
+      for(const id of [read(cfg.guest)?.participantId,read(cfg.fallback)]) {
+        if(typeof id!=='string' || !id) continue;
+        keys.add(cfg.receipt+id);
+        keys.add(cfg.vote+encodeURIComponent(id));
+      }
+      const present=[...keys].filter(k=>db.getItem(k)!==null);
+      if (present.length) {
+        for(const k of present) db.removeItem(k);
+        if (present.some(k=>db.getItem(k)!==null)) throw new Error();
+        db.setItem(cfg.used,'1');
+      }
+    }
+    location.replace('./?v='+cfg.version+'#'+cfg.key);
+  } catch {
+    heading.textContent='Не удалось сбросить выбор';
+    info.textContent='Разрешите хранение данных сайта в этом браузере и снова откройте ссылку.';
+  }
+})();
+</script>
+</body></html>
